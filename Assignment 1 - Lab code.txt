@@ -1,0 +1,454 @@
+MODULE 2 - CDS DATA MODELING: LAB CODE
+======================================
+Case: a small HR application (employees, departments, designations, leave requests)
+
+HOW TO USE
+- Create each object in ADT and paste the matching block. Work from top to bottom.
+- Shared training system? Give each student a suffix and add it to every object
+  name, for example ZHR_EMP_01 and ZI_Employee_01.
+- Package language version: ABAP for Cloud Development.
+- Naming: ZI_ = interface view, ZR_ = transactional view, ZC_ = projection view.
+
+
+######################################################################
+SETUP A: DATABASE TABLES   (New > Dictionary > Database Table)
+######################################################################
+
+--- ZHR_DEPT ---
+@EndUserText.label : 'Department'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zhr_dept {
+  key client        : abap.clnt not null;
+  key department_id : abap.char(4) not null;
+  department_name   : abap.char(40);
+  location          : abap.char(40);
+}
+
+--- ZHR_DESIG ---
+@EndUserText.label : 'Designation'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zhr_desig {
+  key client         : abap.clnt not null;
+  key designation_id : abap.char(4) not null;
+  designation_name   : abap.char(40);
+}
+
+--- ZHR_EMP ---
+@EndUserText.label : 'Employee'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zhr_emp {
+  key client      : abap.clnt not null;
+  key employee_id : abap.numc(8) not null;
+  first_name      : abap.char(40);
+  last_name       : abap.char(40);
+  department_id   : abap.char(4);
+  designation_id  : abap.char(4);
+  hire_date       : abap.dats;
+  @Semantics.amount.currencyCode : 'zhr_emp.currency_code'
+  salary          : abap.curr(15,2);
+  currency_code   : abap.cuky;
+  @Semantics.quantity.unitOfMeasure : 'zhr_emp.hours_unit'
+  weekly_hours    : abap.quan(5,2);
+  hours_unit      : abap.unit(3);
+}
+
+--- ZHR_LEAVE ---
+@EndUserText.label : 'Leave request'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zhr_leave {
+  key client      : abap.clnt not null;
+  key employee_id : abap.numc(8) not null;
+  key leave_id    : abap.numc(4) not null;
+  start_date      : abap.dats;
+  end_date        : abap.dats;
+  leave_status    : abap.char(1);
+}
+
+
+######################################################################
+SETUP B: SAMPLE DATA   (class, run with F9)
+WARNING: this deletes all rows in the four training tables first.
+######################################################################
+
+CLASS zcl_hr_fill_data DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+ENDCLASS.
+
+CLASS zcl_hr_fill_data IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    DELETE FROM zhr_dept.
+    DELETE FROM zhr_desig.
+    DELETE FROM zhr_emp.
+    DELETE FROM zhr_leave.
+
+    INSERT zhr_dept FROM TABLE @( VALUE #(
+      ( department_id = 'D001' department_name = 'Finance' location = 'New Delhi' )
+      ( department_id = 'D002' department_name = 'IT'      location = 'Pune' )
+      ( department_id = 'D003' department_name = 'Legal'   location = 'Mumbai' ) ) ).
+
+    INSERT zhr_desig FROM TABLE @( VALUE #(
+      ( designation_id = 'MGR' designation_name = 'Manager' )
+      ( designation_id = 'DEV' designation_name = 'Developer' )
+      ( designation_id = 'TRN' designation_name = 'Trainee' ) ) ).
+
+    " Employee 4 has no department on purpose (exercise 2).
+    INSERT zhr_emp FROM TABLE @( VALUE #(
+      ( employee_id = '00000001' first_name = 'Asha' last_name = 'Rao'
+        department_id = 'D001' designation_id = 'MGR' hire_date = '20180401'
+        salary = '150000.00' currency_code = 'INR' weekly_hours = '40' hours_unit = 'H' )
+      ( employee_id = '00000002' first_name = 'Ravi' last_name = 'Mehta'
+        department_id = 'D002' designation_id = 'DEV' hire_date = '20210715'
+        salary = '90000.00' currency_code = 'INR' weekly_hours = '40' hours_unit = 'H' )
+      ( employee_id = '00000003' first_name = 'Meera' last_name = 'Iyer'
+        department_id = 'D001' designation_id = 'TRN' hire_date = '20260601'
+        salary = '35000.00' currency_code = 'INR' weekly_hours = '20' hours_unit = 'H' )
+      ( employee_id = '00000004' first_name = 'John' last_name = 'Das'
+        department_id = '' designation_id = 'DEV' hire_date = '20230110'
+        salary = '95000.00' currency_code = 'INR' weekly_hours = '40' hours_unit = 'H' ) ) ).
+
+    INSERT zhr_leave FROM TABLE @( VALUE #(
+      ( employee_id = '00000001' leave_id = '0001' start_date = '20261005'
+        end_date = '20261009' leave_status = 'A' )
+      ( employee_id = '00000001' leave_id = '0002' start_date = '20261224'
+        end_date = '20261231' leave_status = 'O' )
+      ( employee_id = '00000002' leave_id = '0001' start_date = '20261102'
+        end_date = '20261103' leave_status = 'R' ) ) ).
+
+    COMMIT WORK.
+    out->write( 'HR sample data created' ).
+  ENDMETHOD.
+ENDCLASS.
+
+
+######################################################################
+EXERCISE 1: CDS VIEW ENTITIES - employee interface view
+New > Core Data Services > Data Definition. Press F8 for the data preview.
+Start with this version. Exercise 3 extends it.
+######################################################################
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Employee - interface view'
+define view entity ZI_Employee
+  as select from zhr_emp
+{
+  key employee_id    as EmployeeId,
+      first_name     as FirstName,
+      last_name      as LastName,
+      department_id  as DepartmentId,
+      designation_id as DesignationId,
+      hire_date      as HireDate
+}
+
+
+######################################################################
+EXERCISE 2: JOINS - employee and department data
+Expected: inner join = 3 rows, left outer join = 4 rows.
+######################################################################
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Employee with department (join)'
+define view entity ZI_EmployeeDepartment
+  as select from zhr_emp as Emp
+    left outer to one join zhr_dept as Dept
+      on Dept.department_id = Emp.department_id
+{
+  key Emp.employee_id      as EmployeeId,
+      Emp.first_name       as FirstName,
+      Emp.last_name        as LastName,
+      Dept.department_name as DepartmentName
+}
+
+Task: change "left outer to one join" to "inner join" and compare the row count.
+
+
+######################################################################
+EXERCISES 3, 4 AND 6: ASSOCIATIONS, CARDINALITY, SEMANTICS
+Create the two targets first, then replace ZI_Employee.
+######################################################################
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Department - interface view'
+define view entity ZI_Department
+  as select from zhr_dept
+{
+  key department_id   as DepartmentId,
+      department_name as DepartmentName,
+      location        as Location
+}
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Designation - interface view'
+define view entity ZI_Designation
+  as select from zhr_desig
+{
+  key designation_id   as DesignationId,
+      designation_name as DesignationName
+}
+
+--- ZI_Employee, full version ---
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Employee - interface view'
+define view entity ZI_Employee
+  as select from zhr_emp
+  association [0..1] to ZI_Department  as _Department
+    on $projection.DepartmentId = _Department.DepartmentId
+  association [0..1] to ZI_Designation as _Designation
+    on $projection.DesignationId = _Designation.DesignationId
+{
+  key employee_id    as EmployeeId,
+      first_name     as FirstName,
+      last_name      as LastName,
+      department_id  as DepartmentId,
+      designation_id as DesignationId,
+      hire_date      as HireDate,
+
+      @Semantics.amount.currencyCode: 'CurrencyCode'
+      salary         as Salary,
+      currency_code  as CurrencyCode,
+
+      @Semantics.quantity.unitOfMeasure: 'HoursUnit'
+      weekly_hours   as WeeklyHours,
+      hours_unit     as HoursUnit,
+
+      _Department,
+      _Designation
+}
+
+--- Navigate the association from ABAP SQL (inside a console class) ---
+SELECT FROM ZI_Employee
+  FIELDS EmployeeId, LastName,
+         \_Department-DepartmentName AS DepartmentName
+  INTO TABLE @DATA(employees).
+out->write( employees ).
+
+Task (exercise 6): remove the @Semantics.amount line, activate, and read the error.
+
+
+######################################################################
+EXERCISE 5: COMPOSITIONS - employee owns leave requests
+The two views refer to each other. Save both, then activate them together
+(Ctrl + Shift + F3).
+######################################################################
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Employee - root view'
+define root view entity ZR_Employee
+  as select from ZI_Employee
+  composition [0..*] of ZR_LeaveRequest as _LeaveRequest
+{
+  key EmployeeId,
+      FirstName,
+      LastName,
+      DepartmentId,
+      DesignationId,
+      HireDate,
+      @Semantics.amount.currencyCode: 'CurrencyCode'
+      Salary,
+      CurrencyCode,
+      @Semantics.quantity.unitOfMeasure: 'HoursUnit'
+      WeeklyHours,
+      HoursUnit,
+
+      _LeaveRequest,
+      _Department,
+      _Designation
+}
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Leave request - child view'
+define view entity ZR_LeaveRequest
+  as select from zhr_leave
+  association to parent ZR_Employee as _Employee
+    on $projection.EmployeeId = _Employee.EmployeeId
+{
+  key employee_id  as EmployeeId,
+  key leave_id     as LeaveId,
+      start_date   as StartDate,
+      end_date     as EndDate,
+      leave_status as LeaveStatus,
+
+      _Employee
+}
+
+
+######################################################################
+EXERCISE 7: CDS EXPRESSIONS - CASE, CAST and calculations
+######################################################################
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Employee with calculated fields'
+define view entity ZI_EmployeeCalc
+  as select from ZI_Employee
+{
+  key EmployeeId,
+
+      concat_with_space( FirstName, LastName, 1 ) as FullName,
+
+      case DesignationId
+        when 'MGR' then 'Manager'
+        when 'TRN' then 'Trainee'
+        else 'Staff'
+      end                                         as EmployeeGroup,
+
+      cast( substring( HireDate, 1, 4 ) as abap.numc( 4 ) ) as HireYear,
+
+      dats_days_between( HireDate, $session.system_date ) as DaysEmployed,
+
+      @Semantics.amount.currencyCode: 'CurrencyCode'
+      curr_to_decfloat_amount( Salary ) * 12      as AnnualSalary,
+      CurrencyCode
+}
+
+
+######################################################################
+EXERCISE 8: DCL - restrict access to employee data
+First change ZI_Employee, ZR_Employee and ZR_LeaveRequest to
+  @AccessControl.authorizationCheck: #CHECK
+Then create: New > Core Data Services > Access Control.
+######################################################################
+
+--- Version 1: fixed value, works for every student ---
+@EndUserText.label: 'Access to ZI_Employee'
+@MappingRole: true
+define role ZI_Employee {
+  grant select on ZI_Employee
+    where DepartmentId = 'D001';
+}
+
+Expected in ABAP SQL: ZI_Employee returns 2 rows (Asha and Meera).
+
+--- Version 2: real authorization object ---
+Needs an authorization object ZHR_DEPT with the fields ZDEPT_ID and ACTVT,
+and a user who has been given that authorization.
+
+@EndUserText.label: 'Access to ZI_Employee'
+@MappingRole: true
+define role ZI_Employee {
+  grant select on ZI_Employee
+    where ( DepartmentId ) = aspect pfcg_auth( ZHR_DEPT, ZDEPT_ID, ACTVT = '03' );
+}
+
+--- Views on top need their own role ---
+Test first: ZR_Employee still returns 4 rows. Add this role and test again.
+
+@EndUserText.label: 'Access to ZR_Employee'
+@MappingRole: true
+define role ZR_Employee {
+  grant select on ZR_Employee
+    where inheriting conditions from entity ZI_Employee;
+}
+
+@EndUserText.label: 'Access to ZR_LeaveRequest'
+@MappingRole: true
+define role ZR_LeaveRequest {
+  grant select on ZR_LeaveRequest
+    where inheriting conditions from entity ZR_Employee
+          replacing { root with _Employee };
+}
+
+
+######################################################################
+EXERCISE 9: VALUE HELP - department and designation selection
+######################################################################
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Department value help'
+@ObjectModel.resultSet.sizeCategory: #XS
+define view entity ZI_DepartmentVH
+  as select from ZI_Department
+{
+      @ObjectModel.text.element: ['DepartmentName']
+  key DepartmentId,
+      DepartmentName
+}
+
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'Designation value help'
+@ObjectModel.resultSet.sizeCategory: #XS
+define view entity ZI_DesignationVH
+  as select from ZI_Designation
+{
+      @ObjectModel.text.element: ['DesignationName']
+  key DesignationId,
+      DesignationName
+}
+
+
+######################################################################
+EXERCISE 10: PROJECTION VIEWS - expose selected business fields
+Salary is left out on purpose. Activate both views together.
+######################################################################
+
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: 'Employee - projection view'
+@Metadata.allowExtensions: true
+define root view entity ZC_Employee
+  provider contract transactional_query
+  as projection on ZR_Employee
+{
+  key EmployeeId,
+      FirstName,
+      LastName,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZI_DepartmentVH', element: 'DepartmentId' } }]
+      @ObjectModel.text.element: ['DepartmentName']
+      DepartmentId,
+      _Department.DepartmentName   as DepartmentName,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZI_DesignationVH', element: 'DesignationId' } }]
+      @ObjectModel.text.element: ['DesignationName']
+      DesignationId,
+      _Designation.DesignationName as DesignationName,
+
+      HireDate,
+
+      _LeaveRequest : redirected to composition child ZC_LeaveRequest
+}
+
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: 'Leave request - projection view'
+@Metadata.allowExtensions: true
+define view entity ZC_LeaveRequest
+  as projection on ZR_LeaveRequest
+{
+  key EmployeeId,
+  key LeaveId,
+      StartDate,
+      EndDate,
+      LeaveStatus,
+
+      _Employee : redirected to parent ZC_Employee
+}
+
+--- Access control for the projections ---
+@EndUserText.label: 'Access to ZC_Employee'
+@MappingRole: true
+define role ZC_Employee {
+  grant select on ZC_Employee
+    where inheriting conditions from entity ZR_Employee;
+}
+
+@EndUserText.label: 'Access to ZC_LeaveRequest'
+@MappingRole: true
+define role ZC_LeaveRequest {
+  grant select on ZC_LeaveRequest
+    where inheriting conditions from entity ZR_LeaveRequest;
+}
+
+The value help appears in the UI once the projection is exposed through a
+service definition and service binding. That comes in a later module.
