@@ -1,0 +1,99 @@
+SAP ABAP RAP – FLIGHT & TRAVEL MANAGEMENT SYSTEM
+ASSIGNMENT 2.1 | CDS FOUNDATIONS AND FLIGHT DATA MODEL
+Duration: 120 minutes | Individual lab | SAP BTP ABAP Environment
+Name: __________________    Student suffix: ______    Date: ____________
+
+BUSINESS REQUEST
+A travel agency needs dependable schedules before it can create bookings.
+Build a small reference-data layer that distinguishes airlines, airports,
+scheduled connections and individual dated flights. This is not a live
+airline reservation system. Actual travel and booking persistence comes later.
+
+PREREQUISITES (0–10 min)
+Show your ADT ABAP Cloud Project, authorized development package, and a basic
+activated development object. Recall the employee-to-department relation from
+Assignment 1. If access is blocked, notify the instructor and use a design
+worksheet; do not claim an object was activated.
+
+CONCEPT CHECK (10–30 min)
+In your own words: CDS vs ABAP SQL; code-to-data; CDS view entity vs historical
+DDIC-based CDS view; semantic key vs physical database uniqueness; DDL vs DCL.
+Identify why a schedule and a particular dated departure are different entities.
+
+ACTIVITY A – ADT DISCOVERY (30–45 min)
+Search for /DMO/ demonstration objects using ADT. For each candidate, record:
+Object name | Type | API State | Actual key(s) | Sample fields | Data available?
+Carrier:     _________________________________________________________________
+Airport:     _________________________________________________________________
+Connection:  _________________________________________________________________
+Dated flight:_________________________________________________________________
+Customer:    _________________________________________________________________
+Agency:      _________________________________________________________________
+Use Data Preview on an authorized object where possible. Explore Active
+Annotations and Dependency Analyzer for a permitted CDS entity. If an object
+is missing/not released, document the blocker. No copying real customer data,
+no unauthorized access, and no writing to /DMO/.
+
+ACTIVITY B – DATA MODEL AND GUIDED FIXTURE (45–60 min)
+Draw an ER diagram. Include Carrier, Airport, Connection and Dated Flight.
+Label relationships, multiplicities, origin/destination roles and full keys.
+Add Customer and Agency as independent lookup entities for future bookings.
+Your instructor provides the table definitions and safe seed scaffold. Use
+only your own package/unique suffix; keep the same suffix throughout.
+
+Logical fixture object contract (client key on each table):
+ZFL_CARR_F     carrier_id CHAR(3); name CHAR(40).
+ZFL_AIRPORT_F  airport_id CHAR(3); city CHAR(40).
+ZFL_CONN_F     carrier_id + connection_id CHAR(4); origin, destination;
+               distance quantity and distance_unit.
+ZFL_FLIGHT_F   carrier_id + connection_id + flight_date DATS; capacity,
+               occupied, price CURR(15,2), currency_code.
+ZFL_CUST_F     customer_id CHAR(6); name.
+ZFL_AGCY_F     agency_id CHAR(6); name.
+Use your instructor's canonical field names/types and seed rows; do not
+change them independently because later sessions depend on the same fixture.
+
+ACTIVITY C – INDIVIDUAL BUILD (60–110 min)
+1. In your package, create/activate the four core tables from the provided
+   definitions. Complete or verify the supplied customer/agency tables.
+2. Activate and run the instructor-approved local seed class. Never delete,
+   overwrite, or change another student's tables or SAP demo content.
+3. Preview each fixture table; record row counts and key fields.
+4. Write a simple ABAP SQL console read in your own class. Read the dated
+   flights with essential fields, sorted by carrier, connection, date.
+5. Verify that repeated connection IDs across dates represent different
+   records. Determine which flights have available seats without mutating data.
+6. Compare the fixture and demo source contracts; explain any differences.
+7. Rerun the non-destructive seed, then prove row counts are unchanged.
+   If existing content is inconsistent, report it. Do not do a destructive reset.
+
+Optional stretch: inspect how an instructor-demonstrated CDS view entity exposes
+the same dated flight grain, and explain why price and currency travel together.
+Do not start a separate RAP BO.
+
+SUBMIT (110–120 min)
+A. Object inventory including exact suffix and activation status.
+B. Your ER diagram with full keys and two airport roles.
+C. Redacted data preview and console output for your owned fixture.
+D. Count sheet (first seed, second seed, and observed rows), with actual values:
+   Carrier ____ Airport ____ Connection ____ Flight ____ Customer ____ Agency ____
+   Flights with seats remaining ____.
+E. Answer: why does connection alone not uniquely identify a dated flight?
+F. Answer: why is it wrong to total different currency amounts without conversion?
+G. One real diagnostic/blocker and how you investigated it (if any).
+H. Explain how your fixture will be reused for Session 02 view entities.
+
+ASSESSMENT / 20 MARKS
+4 – Authorized source inventory, keys and API state evidence.
+4 – Correct grain, full keys and logical relationships.
+5 – Activation/seed evidence for isolated fixture and correct field contracts.
+4 – Sorted SQL read, seat availability check and repeat-seed evidence.
+3 – Technical explain-back, awareness of currency and authorization.
+Mandatory checkpoint: no writes to demo/shared objects; all core fixture
+tables usable, observed data checked; no credentials or private data in evidence.
+If blocked by environment, submit design and diagnosis marked NOT EXECUTED,
+then verify actual runtime before proceeding to dependent labs.
+
+NEXT SESSION: CDS view entities – reuse this same fixture and package to
+build ZI_CarrierRef, ZI_AirportRef, ZI_ConnectionRef, ZI_FlightRef,
+ZI_CustomerRef, ZI_AgencyRef and ZI_FlightOpen. Do not rebuild the data model.
